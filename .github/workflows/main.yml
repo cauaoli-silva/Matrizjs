@@ -1,0 +1,47 @@
+# Nome que aparece na aba "Actions"
+name: Testes de CI Java
+
+# Dispara o workflow em push e pull request no branch principal
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+# Define um trabalho (job) para construir e testar
+jobs:
+  build:
+    # Cria uma matriz para testar em diferentes versões do Java
+    strategy:
+      matrix:
+        # Versões do Java (JDK) que serão testadas
+        java: [ 8, 11, 17 ]
+        # Sistema operacional onde o teste irá rodar
+        os: [ ubuntu-latest ]
+
+    runs-on: ${{ matrix.os }}
+    
+    steps:
+      # Passo 1: Faz o checkout do código
+      - name: Checkout do Código
+        uses: actions/checkout@v4
+        
+      # Passo 2: Configura o ambiente Java (JDK)
+      - name: Configurar Java ${{ matrix.java }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin' # Distribuição do JDK, Temurin é popular e open-source
+          java-version: ${{ matrix.java }}
+          # Configura o Maven para ser mais rápido (cache)
+          cache: 'maven' 
+
+      # Passo 3: Executa os testes e o build (Usando Maven)
+      - name: Build com Maven
+        # O comando 'mvn -B package' compila, empacota e executa os testes.
+        # '-B' (batch mode) é usado para não pedir input em ambientes de CI.
+        run: mvn -B package --file pom.xml
+        
+      # Se você usa Gradle, o comando seria:
+      # - name: Build com Gradle
+      #   run: ./gradlew build
